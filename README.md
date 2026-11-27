@@ -22,28 +22,34 @@ You need: Ubuntu VPS, **Nginx** (or Apache) + Certbot, and a subdomain (e.g. `so
 **On the VPS:**
 
 1. **System packages** (`python3-venv` is required — without it `setup.sh` cannot create `.venv`)
+
    ```bash
    apt update
    apt install -y python3 python3-venv python3-pip git curl nginx certbot python3-certbot-nginx
    ```
 
 2. **Clone**
+
    ```bash
    git clone https://github.com/fayonation/social-media-content-assistant.git
    cd social-media-content-assistant
    ```
 
 3. **Configure**
+
    ```bash
    cp .env.example .env
    nano .env
    ```
 
    If `cp` gives an empty `.env` (`.env.example` missing after an old clone), create `.env` yourself:
+
    ```bash
    nano .env
    ```
+
    Paste this and edit the two values:
+
    ```bash
    APP_HOST=your-subdomain.example.com
    PORT=8000
@@ -56,6 +62,7 @@ You need: Ubuntu VPS, **Nginx** (or Apache) + Certbot, and a subdomain (e.g. `so
    - Optional: `REVERSE_PROXY=nginx`
 
 4. **Check port 8000** (should be free — not in your Docker list)
+
    ```bash
    chmod +x diagnose.sh fix-nginx-before-certbot.sh setup.sh
    ./diagnose.sh
@@ -65,17 +72,21 @@ You need: Ubuntu VPS, **Nginx** (or Apache) + Certbot, and a subdomain (e.g. `so
 5. **HTTPS certificate first** (DNS A record → **this VPS** IP, not Hostinger parking page)
 
    If certbot says **nginx config test failed** (broken SSL vhost from an earlier attempt):
+
    ```bash
    sudo ./fix-nginx-before-certbot.sh
    ```
 
    Then:
+
    ```bash
    sudo certbot certonly --nginx -d YOUR_SUBDOMAIN_HERE
    ```
+
    Use `--apache` instead of `--nginx` only if `diagnose.sh` shows Apache, not Nginx.
 
    Alternative if nginx still fails:
+
    ```bash
    sudo systemctl stop nginx
    sudo certbot certonly --standalone -d YOUR_SUBDOMAIN_HERE
@@ -83,6 +94,7 @@ You need: Ubuntu VPS, **Nginx** (or Apache) + Certbot, and a subdomain (e.g. `so
    ```
 
 6. **Install and start** (run once, **after** certbot — installs app + nginx + systemd)
+
    ```bash
    sudo ./setup.sh
    ```
@@ -124,10 +136,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 ### Ports
 
-| Port | Exposure | Purpose |
-|------|----------|---------|
-| 8000/tcp | 127.0.0.1 only | FastAPI app (uvicorn) |
-| 443/tcp | Public (Nginx) | HTTPS UI at `https://APP_HOST` |
+| Port     | Exposure       | Purpose                        |
+| -------- | -------------- | ------------------------------ |
+| 8000/tcp | 127.0.0.1 only | FastAPI app (uvicorn)          |
+| 443/tcp  | Public (Nginx) | HTTPS UI at `https://APP_HOST` |
 
 Port **8000** avoids your existing Docker bindings (3001, 3002, 4000, 5432, 8080, …).
 
@@ -137,24 +149,24 @@ No — adds one systemd service and one Nginx site. Run certbot **before** `setu
 
 ### Troubleshooting
 
-| Problem | Fix |
-|---------|-----|
-| certbot nginx test failed | `sudo ./fix-nginx-before-certbot.sh` |
-| certbot unauthorized / 404 | Fix DNS AAAA → VPS IPv6 or remove AAAA |
-| Hostinger default page on subdomain | A record must point to VPS, not Hostinger hosting |
-| App not responding on 8000 | `journalctl -u social-media-content-assistant -n 50` |
+| Problem                               | Fix                                                                        |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| certbot nginx test failed             | `sudo ./fix-nginx-before-certbot.sh`                                       |
+| certbot unauthorized / 404            | Fix DNS AAAA → VPS IPv6 or remove AAAA                                     |
+| Hostinger default page on subdomain   | A record must point to VPS, not Hostinger hosting                          |
+| App not responding on 8000            | `journalctl -u social-media-content-assistant -n 50`                       |
 | Generate / elevate hangs behind nginx | SSE timeouts are in `nginx/vhost.conf.template` — re-run `sudo ./setup.sh` |
-| Missing Replicate token | Set `REPLICATE_API_TOKEN` in `.env` |
+| Missing Replicate token               | Set `REPLICATE_API_TOKEN` in `.env`                                        |
 
 ### Deploy files
 
-| File | Purpose |
-|------|---------|
-| `setup.sh` | Deploy after certbot (venv, systemd, nginx) |
-| `fix-nginx-before-certbot.sh` | Repair nginx before certbot |
-| `diagnose.sh` | Ports + web server + app check |
-| `nginx/vhost.conf.template` | HTTPS reverse proxy to localhost:8000 |
-| `.env.example` | `APP_HOST`, `PORT`, `REPLICATE_API_TOKEN` |
+| File                          | Purpose                                     |
+| ----------------------------- | ------------------------------------------- |
+| `setup.sh`                    | Deploy after certbot (venv, systemd, nginx) |
+| `fix-nginx-before-certbot.sh` | Repair nginx before certbot                 |
+| `diagnose.sh`                 | Ports + web server + app check              |
+| `nginx/vhost.conf.template`   | HTTPS reverse proxy to localhost:8000       |
+| `.env.example`                | `APP_HOST`, `PORT`, `REPLICATE_API_TOKEN`   |
 
 Do not commit `.env`, `config.json`, `*.db`, or `media/*`.
 
@@ -174,13 +186,13 @@ Do not commit `.env`, `config.json`, `*.db`, or `media/*`.
 
 These stay **on your machine only** (already listed in `.gitignore`):
 
-| Ignored | Why |
-|---------|-----|
-| `config.json` | Your Replicate API token (or use `REPLICATE_API_TOKEN` env var) |
-| `.env` | Same — never commit local env files |
-| `*.db` | SQLite database (brands, posts, models you configured) |
-| `media/*` | AI-generated images and brand uploads |
-| `.venv/` | Python packages (reinstall with `pip install -r requirements.txt`) |
+| Ignored       | Why                                                                |
+| ------------- | ------------------------------------------------------------------ |
+| `config.json` | Your Replicate API token (or use `REPLICATE_API_TOKEN` env var)    |
+| `.env`        | Same — never commit local env files                                |
+| `*.db`        | SQLite database (brands, posts, models you configured)             |
+| `media/*`     | AI-generated images and brand uploads                              |
+| `.venv/`      | Python packages (reinstall with `pip install -r requirements.txt`) |
 
 After cloning on a new machine: copy `config.example.json` → `config.json`, add your token, run `./serve.sh`.
 
@@ -234,31 +246,31 @@ Exit code `0` = accepted, `1` = rejected with the rule and term named.
 
 ### Pages and routes
 
-| URL | Page | Purpose |
-|-----|------|---------|
-| `/` | **Post bank** | List all posts. Filter by brand, status (draft / approved / rejected), posted (yes / no). |
-| `/generate` | **Generate** | Create new content. Seed idea, optional audience/preset, attach brand assets. **Elevate idea** (SSE `/api/elevate-idea`) or **Generate full post** (SSE `/api/generate`). Timeline shows pipeline steps and editable intermediate results. |
-| `/posts/{id}` | **Post detail** | View/edit caption, media pool (select variants), idea trace, approve/reject, copy caption, download images/video, mark posted, delete post, split regenerate (idea / caption / images). |
-| `/brands` | **Brands list** | All brands; link to create or open each brand. |
-| `/brands/new` | **New brand** | Create brand form. |
-| `/brands/{id}` | **Brand hub** | Brand assets (upload images with labels/descriptions), link to edit brand or generate for this brand. |
-| `/brands/{id}/edit` | **Edit brand** | Identity paragraph, voice, visual style, language. |
-| `/models` | **Models** | Manage Replicate text/image/video models; activate which model is used for each task. Optional Ollama text mode. |
-| `/models/new`, `/models/{id}/edit` | **Model forms** | Add or edit a model entry (slug, defaults, schema). |
-| `/review` | Redirect | → `/?status=draft` |
-| `/calendar`, `/brands/{id}/schedule` | Redirect | → post bank or generate (legacy URLs) |
+| URL                                  | Page            | Purpose                                                                                                                                                                                                                                    |
+| ------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                                  | **Post bank**   | List all posts. Filter by brand, status (draft / approved / rejected), posted (yes / no).                                                                                                                                                  |
+| `/generate`                          | **Generate**    | Create new content. Seed idea, optional audience/preset, attach brand assets. **Elevate idea** (SSE `/api/elevate-idea`) or **Generate full post** (SSE `/api/generate`). Timeline shows pipeline steps and editable intermediate results. |
+| `/posts/{id}`                        | **Post detail** | View/edit caption, media pool (select variants), idea trace, approve/reject, copy caption, download images/video, mark posted, delete post, split regenerate (idea / caption / images).                                                    |
+| `/brands`                            | **Brands list** | All brands; link to create or open each brand.                                                                                                                                                                                             |
+| `/brands/new`                        | **New brand**   | Create brand form.                                                                                                                                                                                                                         |
+| `/brands/{id}`                       | **Brand hub**   | Brand assets (upload images with labels/descriptions), link to edit brand or generate for this brand.                                                                                                                                      |
+| `/brands/{id}/edit`                  | **Edit brand**  | Identity paragraph, voice, visual style, language.                                                                                                                                                                                         |
+| `/models`                            | **Models**      | Manage Replicate text/image/video models; activate which model is used for each task. Optional Ollama text mode.                                                                                                                           |
+| `/models/new`, `/models/{id}/edit`   | **Model forms** | Add or edit a model entry (slug, defaults, schema).                                                                                                                                                                                        |
+| `/review`                            | Redirect        | → `/?status=draft`                                                                                                                                                                                                                         |
+| `/calendar`, `/brands/{id}/schedule` | Redirect        | → post bank or generate (legacy URLs)                                                                                                                                                                                                      |
 
 ### API endpoints (SSE and actions)
 
-| Endpoint | Method | Role |
-|----------|--------|------|
-| `/api/elevate-idea` | POST | Full idea pipeline from seed; streams `progress`, `step_done`, `done`. |
-| `/api/idea-step` | POST | Re-run from `diverge`, `critique`, `polish`, or `anchor` with client-edited `idea_state` JSON. |
-| `/api/generate` | POST | Full post generation (uses optional `refined_plan` + `idea_brief` from elevate). |
-| `/posts/{id}/regenerate-idea` | POST | Re-run idea engine on existing draft. |
-| `/posts/{id}/regenerate-caption` | POST | Re-write caption only. |
-| `/posts/{id}/regenerate-images` | POST | Generate more images (appended to media pool). |
-| `/posts/{id}/media/select` | POST | Set which media files are selected for the post. |
+| Endpoint                         | Method | Role                                                                                           |
+| -------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `/api/elevate-idea`              | POST   | Full idea pipeline from seed; streams `progress`, `step_done`, `done`.                         |
+| `/api/idea-step`                 | POST   | Re-run from `diverge`, `critique`, `polish`, or `anchor` with client-edited `idea_state` JSON. |
+| `/api/generate`                  | POST   | Full post generation (uses optional `refined_plan` + `idea_brief` from elevate).               |
+| `/posts/{id}/regenerate-idea`    | POST   | Re-run idea engine on existing draft.                                                          |
+| `/posts/{id}/regenerate-caption` | POST   | Re-write caption only.                                                                         |
+| `/posts/{id}/regenerate-images`  | POST   | Generate more images (appended to media pool).                                                 |
+| `/posts/{id}/media/select`       | POST   | Set which media files are selected for the post.                                               |
 
 ### Features summary
 
@@ -273,11 +285,11 @@ Exit code `0` = accepted, `1` = rejected with the rule and term named.
 
 ### AI providers
 
-| Kind | Used for | Default |
-|------|----------|---------|
-| **Text** | Idea engine, captions, video brief | Active model on `/models` (Replicate LLM) |
-| **Image** | Post/carousel visuals | Active image model on `/models` |
-| **Video** | Clip generation | Active video model on `/models` |
+| Kind      | Used for                           | Default                                   |
+| --------- | ---------------------------------- | ----------------------------------------- |
+| **Text**  | Idea engine, captions, video brief | Active model on `/models` (Replicate LLM) |
+| **Image** | Post/carousel visuals              | Active image model on `/models`           |
+| **Video** | Clip generation                    | Active video model on `/models`           |
 
 `config.json` holds `replicate_api_token` and optional default model slugs. You can also set **`REPLICATE_API_TOKEN`** in the environment (it overrides the config file). Ollama settings are only used when **Ollama (local)** is the active text model.
 
